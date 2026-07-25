@@ -1,0 +1,1312 @@
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e4a48">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bordvorrat">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>BORDVORRAT</title>
+<script src="zxing.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --alu:#e4e7e3;
+  --alu-dark:#cdd2cc;
+  --panel:#f8faf7;
+  --emaille:#0e4a48;
+  --emaille-2:#0a3736;
+  --emaille-light:#1b6462;
+  --ink:#182220;
+  --ink-soft:#556460;
+  --line:#c3cac4;
+
+  --rot:#bc2b1d;
+  --orange:#dd6512;
+  --gelb:#e3a70c;
+  --gruen:#3a7a4d;
+  --blau:#2b5d8f;
+
+  --r:3px;
+  --shadow:0 1px 0 #fff inset, 0 2px 6px rgba(20,40,38,.10);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 220px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,rgba(0,0,0,0) 1px 3px),
+    var(--alu);
+  color:var(--ink);
+  font:400 15px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  min-height:100vh;
+  padding-bottom:60px;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px}
+
+/* ---------- Kopf: Typenschild ---------- */
+.plate{
+  background:var(--emaille);
+  color:#eef4f2;
+  margin:14px 0 0;
+  border-radius:var(--r);
+  border:1px solid var(--emaille-2);
+  box-shadow:0 2px 10px rgba(10,45,43,.28);
+  overflow:hidden;
+}
+.plate-top{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+  padding:14px 16px 10px;
+  border-bottom:1px solid rgba(255,255,255,.14);
+}
+.mark{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mark h1{
+  font:700 30px/0.9 "Barlow Condensed",Impact,sans-serif;
+  letter-spacing:.14em;text-transform:uppercase;margin:0;
+}
+.mark .sub{
+  font:600 11px/1 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.22em;text-transform:uppercase;color:#8fb8b4;
+}
+.clock{
+  font:500 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#8fb8b4;text-align:right;white-space:nowrap;
+}
+nav{display:flex;flex-wrap:wrap;gap:0;background:var(--emaille-2)}
+nav button{
+  flex:1 1 auto;min-width:96px;
+  background:none;border:0;border-right:1px solid rgba(255,255,255,.10);
+  color:#9dc0bc;cursor:pointer;padding:11px 8px 10px;
+  font:600 12px/1 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.16em;text-transform:uppercase;
+}
+nav button:last-child{border-right:0}
+nav button[aria-selected="true"]{background:var(--panel);color:var(--emaille)}
+nav button:hover:not([aria-selected="true"]){color:#eef4f2;background:rgba(255,255,255,.06)}
+nav button .cnt{
+  display:inline-block;margin-left:5px;padding:1px 5px;border-radius:8px;
+  background:var(--rot);color:#fff;font-size:11px;letter-spacing:0;
+}
+
+/* ---------- Flächen ---------- */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow);margin-top:14px;
+}
+.card > h2, .card > .cardhead{
+  margin:0;padding:11px 14px;border-bottom:1px solid var(--line);
+  font:600 12px/1 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.pad{padding:14px}
+.view[hidden]{display:none}
+
+/* ---------- Statuskacheln ---------- */
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-top:14px}
+.gauge{
+  background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);
+  border-radius:var(--r);box-shadow:var(--shadow);padding:11px 13px;text-align:left;
+  cursor:pointer;font-family:inherit;color:inherit;width:100%;
+}
+.gauge:hover{background:#fff}
+.gauge .num{font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.gauge .lbl{
+  font:600 11px/1.2 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-top:3px;
+}
+.gauge .hint{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.g-rot{border-left-color:var(--rot)} .g-rot .num{color:var(--rot)}
+.g-orange{border-left-color:var(--orange)} .g-orange .num{color:var(--orange)}
+.g-gelb{border-left-color:var(--gelb)} .g-gelb .num{color:#b5850a}
+.g-blau{border-left-color:var(--blau)} .g-blau .num{color:var(--blau)}
+
+/* ---------- Signature: Fälligkeits-Horizont ---------- */
+.horizon{padding:16px 14px 12px}
+.hz{position:relative;height:104px;margin:0 4px}
+.hz-zones{position:absolute;inset:0 0 26px 0;display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.hz-zone{position:relative}
+.hz-zone span{
+  position:absolute;left:5px;top:4px;
+  font:600 9px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(24,34,32,.5);
+}
+.z1{background:rgba(188,43,29,.13)}
+.z2{background:rgba(221,101,18,.13)}
+.z3{background:rgba(227,167,12,.13)}
+.z4{background:rgba(58,122,77,.10);flex:1 1 auto}
+.hz-items{position:absolute;inset:0 0 26px 0}
+.pip{
+  position:absolute;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.85);cursor:pointer;padding:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.22);
+}
+.pip:hover,.pip:focus-visible{transform:scale(1.45);z-index:5}
+.pip.p-rot{background:var(--rot)} .pip.p-orange{background:var(--orange)}
+.pip.p-gelb{background:var(--gelb)} .pip.p-gruen{background:var(--gruen)}
+.hz-axis{position:absolute;left:0;right:0;bottom:0;height:22px}
+.hz-tick{
+  position:absolute;top:0;transform:translateX(-50%);text-align:center;
+  font:500 10px/1.6 ui-monospace,Menlo,monospace;color:var(--ink-soft);white-space:nowrap;
+}
+.hz-tick:before{content:"";display:block;width:1px;height:5px;background:var(--line);margin:0 auto 1px}
+.hz-now{position:absolute;top:0;bottom:26px;width:2px;background:var(--emaille);left:0}
+.hz-now:after{
+  content:"HEUTE";position:absolute;top:-1px;left:5px;
+  font:600 9px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.14em;color:var(--emaille);
+}
+.hz-empty{padding:22px 4px;color:var(--ink-soft);font-size:14px}
+
+/* ---------- Artikelzeilen ---------- */
+.list{list-style:none;margin:0;padding:0}
+.row{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border-bottom:1px solid var(--line);
+  border-left:5px solid transparent;background:var(--panel);
+}
+.row:last-child{border-bottom:0}
+.row.s-abgelaufen{border-left-color:var(--rot);background:rgba(188,43,29,.045)}
+.row.s-kritisch{border-left-color:var(--orange)}
+.row.s-bald{border-left-color:var(--gelb)}
+.row.s-ok{border-left-color:var(--gruen)}
+.row.s-kein{border-left-color:var(--alu-dark)}
+.row-main{flex:1 1 190px;min-width:0}
+.row-name{font:600 16px/1.2 "Barlow",sans-serif}
+.row-meta{
+  font:500 11px/1.4 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.10em;text-transform:uppercase;color:var(--ink-soft);margin-top:2px;
+}
+.row-mhd{
+  flex:0 0 auto;min-width:126px;
+  font:500 12px/1.35 ui-monospace,Menlo,monospace;
+}
+.row-mhd b{display:block;font:600 13px/1.3 "Barlow",sans-serif}
+.t-abgelaufen{color:var(--rot)} .t-kritisch{color:var(--orange)}
+.t-bald{color:#a87c08} .t-ok{color:var(--gruen)} .t-kein{color:var(--ink-soft)}
+.qty{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.qty output{
+  min-width:62px;text-align:center;
+  font:600 14px/1 "Barlow",sans-serif;font-variant-numeric:tabular-nums;
+}
+.tags{display:flex;gap:5px;flex-wrap:wrap;flex:0 0 auto}
+.tag{
+  font:600 10px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.13em;text-transform:uppercase;
+  padding:4px 7px;border-radius:2px;color:#fff;white-space:nowrap;
+}
+.tag-nachkauf{background:var(--blau)}
+.tag-abgelaufen{background:var(--rot)}
+.tag-kritisch{background:var(--orange)}
+.row-act{display:flex;gap:5px;flex:0 0 auto}
+
+/* ---------- Bedienelemente ---------- */
+button{font-family:inherit}
+.btn{
+  border:1px solid var(--emaille);background:var(--emaille);color:#f2f7f6;
+  border-radius:2px;cursor:pointer;padding:8px 14px;
+  font:600 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+}
+.btn:hover{background:var(--emaille-light);border-color:var(--emaille-light)}
+.btn.ghost{background:transparent;color:var(--emaille);border-color:var(--line)}
+.btn.ghost:hover{background:#fff;border-color:var(--emaille)}
+.btn.danger{background:transparent;color:var(--rot);border-color:#dfb6b1}
+.btn.danger:hover{background:var(--rot);color:#fff;border-color:var(--rot)}
+.btn.sm{padding:6px 9px;font-size:11px;letter-spacing:.1em}
+.btn.icon{width:30px;height:30px;padding:0;font:600 16px/1 "Barlow",sans-serif;letter-spacing:0}
+:focus-visible{outline:2px solid var(--emaille-light);outline-offset:2px}
+
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:3px;flex:1 1 128px;min-width:0}
+label.f > span{
+  font:600 10px/1 "Barlow Semi Condensed",sans-serif;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);
+}
+input,select,textarea{
+  font:400 14px/1.3 "Barlow",sans-serif;color:var(--ink);
+  background:#fff;border:1px solid var(--line);border-radius:2px;padding:8px 9px;width:100%;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--emaille-light);outline:none;box-shadow:0 0 0 2px rgba(27,100,98,.16)}
+textarea{resize:vertical;min-height:56px}
+
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.form-grid .wide{grid-column:1/-1}
+.hintline{font-size:12.5px;color:var(--ink-soft);margin:2px 0 0}
+.formfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+
+.stauliste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0}
+.stauliste li{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 14px;border-bottom:1px solid var(--line);
+}
+.stauliste .nm{font:600 13px/1.2 "Barlow",sans-serif}
+.stauliste .cn{font:500 12px/1 ui-monospace,Menlo,monospace;color:var(--ink-soft)}
+.stauliste .warn{color:var(--rot);font-weight:600}
+
+.empty{padding:30px 16px;text-align:center;color:var(--ink-soft)}
+.empty p{margin:0 0 12px}
+.toast{
+  position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+  background:var(--emaille);color:#eef4f2;padding:11px 18px;border-radius:2px;
+  font:600 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;
+  box-shadow:0 4px 16px rgba(10,45,43,.3);z-index:60;
+}
+.toast[hidden]{display:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid var(--line)}
+.legend div{display:flex;align-items:center;gap:6px;font:500 11px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.10em;text-transform:uppercase;color:var(--ink-soft)}
+.dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+footer.note{padding:16px 4px;font-size:12.5px;color:var(--ink-soft);text-align:center}
+
+@media (max-width:620px){
+  .mark h1{font-size:25px}
+  .row{gap:8px}
+  .row-mhd{min-width:104px}
+  .clock{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.pip{transition:transform .12s ease}
+
+/* ---------- Scanner ---------- */
+.scanbar{display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.btn.scan{background:var(--gruen);border-color:#2f6640;font-size:13px;padding:10px 16px}
+.btn.scan:hover{background:#2f6640}
+.btn.scan[disabled]{background:var(--alu-dark);border-color:var(--alu-dark);color:#6c7a76;cursor:not-allowed}
+
+#scanner{
+  position:fixed;inset:0;z-index:100;background:#06201f;
+  display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+}
+#scanner[hidden]{display:none}
+.sc-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;
+  color:#eef4f2;font:600 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.18em;text-transform:uppercase;
+}
+.sc-stage{position:relative;flex:1 1 auto;overflow:hidden;background:#000}
+.sc-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-frame{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(78vw,330px);height:min(38vw,160px);
+  border:2px solid rgba(238,244,242,.9);border-radius:4px;
+  box-shadow:0 0 0 2000px rgba(6,32,31,.55);
+}
+.sc-frame:after{
+  content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;background:var(--gelb);opacity:.9;
+}
+.sc-foot{padding:12px 14px 16px;color:#cfe0dd;font-size:14px;min-height:76px}
+.sc-foot .st{font:600 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8fb8b4;margin-bottom:5px}
+.sc-foot .msg{color:#eef4f2}
+.sc-foot .warn{color:#ffb9b0}
+.sc-manual{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.sc-manual input{flex:1 1 auto}
+.eanline{
+  font:500 12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink-soft);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.badge-src{
+  font:600 10px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.13em;text-transform:uppercase;
+  background:var(--emaille);color:#eef4f2;padding:4px 7px;border-radius:2px;
+}
+</style>
+
+<div class="wrap">
+
+  <header class="plate">
+    <div class="plate-top">
+      <div class="mark">
+        <h1>Bordvorrat</h1>
+        <span class="sub">Wohnmobil / Stauraumverwaltung</span>
+      </div>
+      <div class="clock" id="clock"></div>
+    </div>
+    <nav role="tablist" aria-label="Bereiche">
+      <button role="tab" data-view="dash" aria-selected="true">Übersicht <span class="cnt" id="navCnt" hidden>0</span></button>
+      <button role="tab" data-view="best" aria-selected="false">Bestand</button>
+      <button role="tab" data-view="neu" aria-selected="false">Artikel anlegen</button>
+      <button role="tab" data-view="set" aria-selected="false">Einstellungen</button>
+    </nav>
+  </header>
+
+  <!-- ============ ÜBERSICHT ============ -->
+  <section class="view" id="v-dash">
+    <div class="gauges" id="gauges"></div>
+
+    <div class="card">
+      <h2>Fälligkeits-Horizont <span id="hzInfo" style="letter-spacing:0;text-transform:none;font-weight:400;font-size:12px"></span></h2>
+      <div class="horizon" id="horizon"></div>
+      <div class="legend">
+        <div><i class="dot" style="background:var(--rot)"></i>Abgelaufen</div>
+        <div><i class="dot" style="background:var(--orange)"></i>Kritisch</div>
+        <div><i class="dot" style="background:var(--gelb)"></i>Bald fällig</div>
+        <div><i class="dot" style="background:var(--gruen)"></i>Haltbar</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Zu erledigen <span id="todoCnt" style="letter-spacing:0;text-transform:none;font-weight:400;font-size:12px"></span></h2>
+      <ul class="list" id="todo"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Belegung nach Stauraum</h2>
+      <ul class="stauliste" id="stau"></ul>
+    </div>
+  </section>
+
+  <!-- ============ BESTAND ============ -->
+  <section class="view" id="v-best" hidden>
+    <div class="card">
+      <div class="scanbar">
+        <button class="btn scan" id="bScanBest">Artikel scannen</button>
+        <span class="hintline" id="scanHint"></span>
+      </div>
+      <div class="filters">
+        <label class="f" style="flex:2 1 200px"><span>Suche</span>
+          <input id="fSuche" type="search" placeholder="Name, Notiz, Stauraum"></label>
+        <label class="f"><span>Kategorie</span><select id="fKat"></select></label>
+        <label class="f"><span>Stauraum</span><select id="fOrt"></select></label>
+        <label class="f"><span>Status</span><select id="fStatus">
+          <option value="">alle</option>
+          <option value="warn">nur Warnungen</option>
+          <option value="abgelaufen">abgelaufen</option>
+          <option value="kritisch">kritisch</option>
+          <option value="bald">bald fällig</option>
+          <option value="ok">haltbar</option>
+          <option value="kein">ohne MHD</option>
+          <option value="nachkauf">nachkaufen</option>
+        </select></label>
+        <label class="f"><span>Sortierung</span><select id="fSort">
+          <option value="dring">Dringlichkeit</option>
+          <option value="mhd">MHD aufsteigend</option>
+          <option value="name">Name</option>
+          <option value="ort">Stauraum</option>
+          <option value="kat">Kategorie</option>
+        </select></label>
+      </div>
+      <ul class="list" id="liste"></ul>
+    </div>
+    <footer class="note" id="listInfo"></footer>
+  </section>
+
+  <!-- ============ ANLEGEN / BEARBEITEN ============ -->
+  <section class="view" id="v-neu" hidden>
+    <div class="card">
+      <h2 id="formTitel">Neuer Artikel</h2>
+      <div class="pad">
+        <div class="scanbar" style="padding:0 0 13px;margin-bottom:13px">
+          <button class="btn scan" id="bScanForm">Barcode scannen</button>
+          <span class="eanline" id="eanInfo"></span>
+        </div>
+        <div class="form-grid">
+          <label class="f wide"><span>Bezeichnung</span>
+            <input id="iName" placeholder="z. B. Ravioli Dose 800 g"></label>
+
+          <label class="f"><span>Kategorie</span><select id="iKat"></select></label>
+          <label class="f"><span>Stauraum</span>
+            <input id="iOrt" list="orte" placeholder="z. B. Heckgarage">
+            <datalist id="orte"></datalist></label>
+
+          <label class="f"><span>Menge</span>
+            <input id="iMenge" type="number" min="0" step="0.5" value="1"></label>
+          <label class="f"><span>Einheit</span>
+            <input id="iEinheit" list="einheiten" value="Stück">
+            <datalist id="einheiten">
+              <option>Stück</option><option>Dose</option><option>Packung</option><option>Flasche</option>
+              <option>Tube</option><option>Beutel</option><option>Rolle</option>
+              <option>g</option><option>kg</option><option>ml</option><option>l</option>
+            </datalist></label>
+
+          <label class="f" id="wrapMhd"><span>Mindestens haltbar bis</span>
+            <input id="iMhd" type="date">
+            <p class="hintline">Leer lassen, wenn kein MHD sinnvoll ist.</p></label>
+
+          <label class="f"><span>Mindestbestand</span>
+            <input id="iMin" type="number" min="0" step="0.5" placeholder="leer = keine Warnung">
+            <p class="hintline">Warnung, sobald die Menge diesen Wert erreicht.</p></label>
+
+          <label class="f wide"><span>Notiz</span>
+            <textarea id="iNotiz" placeholder="Fach, Verwendung, Hinweise"></textarea></label>
+        </div>
+        <div class="formfoot">
+          <button class="btn" id="bSpeichern">Artikel speichern</button>
+          <button class="btn ghost" id="bAbbrechen" hidden>Abbrechen</button>
+          <span class="hintline" id="formMsg"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EINSTELLUNGEN ============ -->
+  <section class="view" id="v-set" hidden>
+    <div class="card">
+      <h2>Warnschwellen</h2>
+      <div class="pad">
+        <div class="form-grid">
+          <label class="f"><span>Kritisch ab (Tage bis MHD)</span>
+            <input id="sKrit" type="number" min="1" max="180"></label>
+          <label class="f"><span>Bald fällig ab (Tage bis MHD)</span>
+            <input id="sBald" type="number" min="2" max="365"></label>
+        </div>
+        <div class="formfoot">
+          <button class="btn" id="bSchwellen">Schwellen übernehmen</button>
+          <span class="hintline" id="setMsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Stauräume</h2>
+      <div class="pad">
+        <label class="f"><span>Auswahlliste, ein Eintrag pro Zeile</span>
+          <textarea id="sOrte" style="min-height:120px"></textarea></label>
+        <div class="formfoot"><button class="btn" id="bOrte">Stauräume speichern</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sicherung</h2>
+      <div class="pad">
+        <p class="hintline" style="margin-bottom:12px">
+          JSON sichert alles inklusive Einstellungen und lässt sich wieder einlesen. CSV ist für Excel gedacht.
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" id="bJson">JSON exportieren</button>
+          <button class="btn ghost" id="bCsv">CSV exportieren</button>
+          <button class="btn ghost" id="bImport">JSON importieren</button>
+          <button class="btn ghost" id="bDemo">Beispieldaten laden</button>
+          <button class="btn danger" id="bLeeren">Alle Artikel löschen</button>
+        </div>
+        <input type="file" id="fileIn" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <footer class="note" id="storeInfo"></footer>
+  </section>
+
+</div>
+
+<div id="scanner" hidden>
+  <div class="sc-head">
+    <span>Barcode scannen</span>
+    <button class="btn ghost sm" id="bScanZu" style="color:#eef4f2;border-color:rgba(255,255,255,.35)">Schließen</button>
+  </div>
+  <div class="sc-stage">
+    <video id="scVideo" playsinline muted autoplay></video>
+    <div class="sc-frame"></div>
+  </div>
+  <div class="sc-foot">
+    <div class="st" id="scStatus">Kamera wird gestartet</div>
+    <div class="msg" id="scMsg">Halte den Barcode waagerecht in den Rahmen.</div>
+    <div class="sc-manual">
+      <label class="f" style="flex:1 1 auto"><span style="color:#8fb8b4">Nummer von Hand eingeben</span>
+        <input id="scManual" type="text" inputmode="numeric" placeholder="EAN, 8 oder 13 Ziffern"></label>
+      <button class="btn ghost sm" id="bScManual" style="color:#eef4f2;border-color:rgba(255,255,255,.35);height:38px">Suchen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+
+/* ---------------- Speicher: Claude-Speicher, sonst Browser ---------------- */
+const KEY = "bordvorrat:v1";
+const Store = {
+  mode: "browser",
+  async load(){
+    if (window.storage && typeof window.storage.get === "function"){
+      try{
+        const r = await window.storage.get(KEY);
+        this.mode = "claude";
+        return r && r.value ? JSON.parse(r.value) : null;
+      }catch(e){
+        this.mode = "claude";
+        return null;
+      }
+    }
+    try{
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  },
+  async save(data){
+    const str = JSON.stringify(data);
+    if (window.storage && typeof window.storage.set === "function"){
+      try{ await window.storage.set(KEY, str); return true; }catch(e){}
+    }
+    try{ localStorage.setItem(KEY, str); return true; }catch(e){ return false; }
+  }
+};
+
+/* ---------------- Stammdaten ---------------- */
+const KATS = [
+  {id:"lebensmittel", nm:"Lebensmittel",         mhd:true},
+  {id:"getraenke",    nm:"Getränke",             mhd:true},
+  {id:"kosmetik",     nm:"Kosmetik & Hygiene",   mhd:true},
+  {id:"apotheke",     nm:"Apotheke",             mhd:true},
+  {id:"reinigung",    nm:"Reinigung & Chemie",   mhd:true},
+  {id:"bekleidung",   nm:"Bekleidung",           mhd:false},
+  {id:"technik",      nm:"Technik & Ersatzteile",mhd:false},
+  {id:"ausruestung",  nm:"Camping-Ausrüstung",   mhd:false},
+  {id:"sonstiges",    nm:"Sonstiges",            mhd:true}
+];
+const katNm = id => (KATS.find(k=>k.id===id)||{nm:"Sonstiges"}).nm;
+const katMhd = id => (KATS.find(k=>k.id===id)||{mhd:true}).mhd;
+
+const ORTE_STD = ["Küchenblock","Kühlschrank","Dachschrank Bug","Sitzkiste","Kleiderschrank",
+                  "Nasszelle","Heckgarage","Außenstaukasten","Fahrerhaus"];
+
+let state = { items:[], orte:ORTE_STD.slice(), krit:7, bald:30 };
+let editId = null;
+let formEan = "", formCharge = "";
+let view = "dash";
+
+/* ---------------- Datum & Status ---------------- */
+const heute = () => { const d=new Date(); d.setHours(0,0,0,0); return d; };
+const p2 = n => String(n).padStart(2,"0");
+// Lokale Formatierung, denn eine UTC-Umrechnung verschiebt das Datum in deutscher Zeitzone um einen Tag
+const isoDatum = d => d.getFullYear() + "-" + p2(d.getMonth()+1) + "-" + p2(d.getDate());
+function tageBis(iso){
+  if(!iso) return null;
+  const d = new Date(iso+"T00:00:00");
+  if(isNaN(d)) return null;
+  return Math.round((d - heute())/86400000);
+}
+function status(it){
+  const t = tageBis(it.mhd);
+  if(t === null) return "kein";
+  if(t < 0) return "abgelaufen";
+  if(t <= state.krit) return "kritisch";
+  if(t <= state.bald) return "bald";
+  return "ok";
+}
+const nachkauf = it => it.min !== null && it.min !== undefined && it.min !== "" && Number(it.menge) <= Number(it.min);
+const RANG = {abgelaufen:0, kritisch:1, bald:2, ok:3, kein:4};
+const fmtD = iso => { const t = tageBis(iso); return t===null ? "" : new Date(iso+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"}); };
+function fristText(it){
+  const t = tageBis(it.mhd);
+  if(t === null) return "kein MHD";
+  if(t < 0) return "seit " + Math.abs(t) + " " + (Math.abs(t)===1?"Tag":"Tagen") + " abgelaufen";
+  if(t === 0) return "läuft heute ab";
+  if(t === 1) return "morgen fällig";
+  return "in " + t + " Tagen";
+}
+const fmtMenge = it => (Math.round(Number(it.menge)*100)/100) + " " + (it.einheit||"");
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------------- Rendern ---------------- */
+const $ = id => document.getElementById(id);
+
+function render(){
+  renderGauges();
+  renderHorizon();
+  renderTodo();
+  renderStau();
+  renderListe();
+  renderNav();
+  $("storeInfo").textContent = state.items.length + " Artikel gespeichert. Speicherort: " +
+    (Store.mode === "claude" ? "Claude-Speicher dieses Artefakts." : "lokaler Browser-Speicher dieses Geräts.");
+}
+
+function counts(){
+  const c = {abgelaufen:0,kritisch:0,bald:0,ok:0,kein:0,nachkauf:0};
+  state.items.forEach(it => { c[status(it)]++; if(nachkauf(it)) c.nachkauf++; });
+  return c;
+}
+
+function renderNav(){
+  const c = counts();
+  const n = c.abgelaufen + c.kritisch;
+  const el = $("navCnt");
+  el.textContent = n;
+  el.hidden = n === 0;
+}
+
+function renderGauges(){
+  const c = counts();
+  const defs = [
+    {k:"abgelaufen", cls:"g-rot",    lbl:"Abgelaufen",  hint:"MHD überschritten"},
+    {k:"kritisch",   cls:"g-orange", lbl:"Kritisch",    hint:"in " + state.krit + " Tagen oder weniger"},
+    {k:"bald",       cls:"g-gelb",   lbl:"Bald fällig", hint:"bis " + state.bald + " Tage"},
+    {k:"nachkauf",   cls:"g-blau",   lbl:"Nachkaufen",  hint:"Mindestbestand erreicht"}
+  ];
+  $("gauges").innerHTML = defs.map(d =>
+    '<button class="gauge '+d.cls+'" data-filter="'+d.k+'">' +
+      '<div class="num">'+c[d.k]+'</div><div class="lbl">'+d.lbl+'</div><div class="hint">'+d.hint+'</div>' +
+    '</button>').join("");
+}
+
+function renderHorizon(){
+  const box = $("horizon");
+  const SPAN = 90;
+  const mit = state.items.filter(it => it.mhd && tageBis(it.mhd) !== null);
+  $("hzInfo").textContent = mit.length ? "(" + mit.length + " Artikel mit MHD)" : "";
+  if(!mit.length){
+    box.innerHTML = '<p class="hz-empty">Noch kein Artikel mit MHD erfasst. Sobald du eines hinterlegst, siehst du hier die Verteilung der Fristen über die nächsten 90 Tage.</p>';
+    return;
+  }
+  const spaeter = mit.filter(it => tageBis(it.mhd) > SPAN).length;
+
+  // Skala: 13 % für die Vergangenheit (bis -30 Tage), Rest linear 0 bis 90 Tage
+  const NEG = 30, negBreite = 13, restBreite = 100 - negBreite;
+  const pos = t => t < 0
+    ? Math.max(0.6, negBreite * (1 - Math.min(Math.abs(t), NEG)/NEG))
+    : negBreite + (Math.min(t, SPAN)/SPAN) * restBreite;
+
+  // Zonenbreiten folgen den eingestellten Schwellen
+  const bK = pos(Math.min(state.krit, SPAN)) - negBreite;
+  const bB = pos(Math.min(state.bald, SPAN)) - negBreite - bK;
+  const bR = Math.max(0, restBreite - bK - bB);
+  const zonen =
+    '<div class="hz-zones">' +
+      '<div class="hz-zone z1" style="flex:0 0 '+negBreite+'%"><span>abgelaufen</span></div>' +
+      '<div class="hz-zone z2" style="flex:0 0 '+bK.toFixed(2)+'%"><span>krit.</span></div>' +
+      '<div class="hz-zone z3" style="flex:0 0 '+bB.toFixed(2)+'%"><span>bald</span></div>' +
+      '<div class="hz-zone z4" style="flex:0 0 '+bR.toFixed(2)+'%"><span>haltbar</span></div>' +
+    '</div>';
+
+  const reihen = 6, hoehe = 74;
+  const pips = mit.slice().sort((a,b)=>tageBis(a.mhd)-tageBis(b.mhd)).map((it,i) => {
+    const t = tageBis(it.mhd);
+    const st = status(it);
+    const top = 6 + (i % reihen) * ((hoehe-14)/(reihen-1));
+    return '<button class="pip p-'+st+'" data-id="'+it.id+'" style="left:'+pos(t).toFixed(2)+'%;top:'+top.toFixed(1)+'px" ' +
+      'title="'+esc(it.name)+" \u00b7 "+fmtD(it.mhd)+" \u00b7 "+esc(fristText(it))+'" aria-label="'+esc(it.name)+', '+esc(fristText(it))+'"></button>';
+  }).join("");
+
+  const ticks = [
+    {t:-30,l:"-30 T"},{t:0,l:"heute"},{t:7,l:"7 T"},{t:30,l:"30 T"},{t:60,l:"60 T"},{t:90,l:"90 T +"}
+  ].map(x => '<div class="hz-tick" style="left:'+pos(x.t).toFixed(2)+'%">'+x.l+'</div>').join("");
+
+  box.innerHTML =
+    '<div class="hz">' + zonen +
+      '<div class="hz-items">' + pips + '</div>' +
+      '<div class="hz-now" style="left:'+pos(0).toFixed(2)+'%"></div>' +
+      '<div class="hz-axis">' + ticks + '</div>' +
+    '</div>' +
+    (spaeter ? '<p class="hintline" style="margin-top:10px">' + spaeter + ' Artikel liegen jenseits von 90 Tagen und stehen am rechten Rand.</p>' : "");
+}
+
+function zeile(it, kompakt){
+  const st = status(it);
+  const nk = nachkauf(it);
+  const tags =
+    (nk ? '<span class="tag tag-nachkauf">nachkaufen</span>' : "") ;
+  return '<li class="row s-'+st+'">' +
+    '<div class="row-main">' +
+      '<div class="row-name">'+esc(it.name)+'</div>' +
+      '<div class="row-meta">'+esc(katNm(it.kat))+(it.ort?" \u00b7 "+esc(it.ort):"")+(it.notiz?" \u00b7 "+esc(it.notiz):"")+'</div>' +
+    '</div>' +
+    '<div class="row-mhd t-'+st+'">' +
+      (it.mhd ? '<b>'+fmtD(it.mhd)+'</b>' : '<b>&ndash;</b>') + esc(fristText(it)) +
+    '</div>' +
+    '<div class="qty">' +
+      '<button class="btn ghost icon" data-minus="'+it.id+'" aria-label="Menge verringern">&minus;</button>' +
+      '<output>'+esc(fmtMenge(it))+'</output>' +
+      '<button class="btn ghost icon" data-plus="'+it.id+'" aria-label="Menge erhöhen">+</button>' +
+    '</div>' +
+    '<div class="tags">'+tags+'</div>' +
+    '<div class="row-act">' +
+      '<button class="btn ghost sm" data-edit="'+it.id+'">Bearbeiten</button>' +
+      (kompakt ? "" : '<button class="btn danger sm" data-del="'+it.id+'">Löschen</button>') +
+    '</div>' +
+  '</li>';
+}
+
+function renderTodo(){
+  const dring = state.items
+    .filter(it => ["abgelaufen","kritisch"].includes(status(it)) || nachkauf(it))
+    .sort(sortDring);
+  $("todoCnt").textContent = dring.length ? "(" + dring.length + ")" : "";
+  $("todo").innerHTML = dring.length
+    ? dring.map(it => zeile(it, true)).join("")
+    : '<li class="empty"><p>Nichts überschritten, nichts knapp. ' +
+      (state.items.length ? "Alle Fristen liegen mehr als " + state.krit + " Tage voraus." : "Lege den ersten Artikel an, um hier etwas zu sehen.") + '</p></li>';
+}
+
+function sortDring(a,b){
+  const na = nachkauf(a), nb = nachkauf(b);
+  const ra = RANG[status(a)], rb = RANG[status(b)];
+  const wa = Math.min(ra, na ? 1.5 : 9), wb = Math.min(rb, nb ? 1.5 : 9);
+  if(wa !== wb) return wa - wb;
+  const ta = tageBis(a.mhd), tb = tageBis(b.mhd);
+  if(ta === null && tb === null) return a.name.localeCompare(b.name,"de");
+  if(ta === null) return 1;
+  if(tb === null) return -1;
+  return ta - tb;
+}
+
+function renderStau(){
+  const map = new Map();
+  state.items.forEach(it => {
+    const k = it.ort || "ohne Zuordnung";
+    if(!map.has(k)) map.set(k, {n:0, w:0});
+    const e = map.get(k);
+    e.n++;
+    if(["abgelaufen","kritisch"].includes(status(it)) || nachkauf(it)) e.w++;
+  });
+  const arr = [...map.entries()].sort((a,b)=>b[1].n-a[1].n);
+  $("stau").innerHTML = arr.length
+    ? arr.map(([k,v]) =>
+        '<li><span class="nm">'+esc(k)+'</span><span class="cn'+(v.w?" warn":"")+'">'+v.n+' Art.'+(v.w?" / "+v.w+" Warn.":"")+'</span></li>').join("")
+    : '<li class="empty"><p>Noch keine Stauräume belegt.</p></li>';
+}
+
+function renderListe(){
+  const q = $("fSuche").value.trim().toLowerCase();
+  const fk = $("fKat").value, fo = $("fOrt").value, fs = $("fStatus").value, so = $("fSort").value;
+  let arr = state.items.filter(it => {
+    if(fk && it.kat !== fk) return false;
+    if(fo && (it.ort||"") !== fo) return false;
+    const st = status(it);
+    if(fs === "warn" && !(["abgelaufen","kritisch"].includes(st) || nachkauf(it))) return false;
+    else if(fs === "nachkauf" && !nachkauf(it)) return false;
+    else if(fs && !["warn","nachkauf"].includes(fs) && st !== fs) return false;
+    if(q){
+      const hay = (it.name+" "+(it.notiz||"")+" "+(it.ort||"")+" "+katNm(it.kat)+" "+(it.ean||"")).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const sorters = {
+    dring: sortDring,
+    mhd: (a,b) => { const ta=tageBis(a.mhd), tb=tageBis(b.mhd);
+      if(ta===null&&tb===null) return a.name.localeCompare(b.name,"de");
+      if(ta===null) return 1; if(tb===null) return -1; return ta-tb; },
+    name: (a,b) => a.name.localeCompare(b.name,"de"),
+    ort:  (a,b) => (a.ort||"").localeCompare(b.ort||"","de") || a.name.localeCompare(b.name,"de"),
+    kat:  (a,b) => katNm(a.kat).localeCompare(katNm(b.kat),"de") || a.name.localeCompare(b.name,"de")
+  };
+  arr.sort(sorters[so] || sortDring);
+
+  $("liste").innerHTML = arr.length
+    ? arr.map(it => zeile(it,false)).join("")
+    : '<li class="empty"><p>' + (state.items.length ? "Kein Artikel passt zu diesen Filtern." : "Der Bestand ist leer.") + '</p>' +
+      (state.items.length ? '<button class="btn ghost" id="bReset">Filter zurücksetzen</button>'
+                          : '<button class="btn" data-go="neu">Ersten Artikel anlegen</button>') + '</li>';
+  $("listInfo").textContent = arr.length + " von " + state.items.length + " Artikeln angezeigt.";
+}
+
+/* ---------------- Auswahllisten ---------------- */
+function fillSelects(){
+  const katOpts = KATS.map(k => '<option value="'+k.id+'">'+esc(k.nm)+'</option>').join("");
+  $("iKat").innerHTML = katOpts;
+  $("fKat").innerHTML = '<option value="">alle</option>' + katOpts;
+  const orte = [...new Set([...state.orte, ...state.items.map(i=>i.ort).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"de"));
+  $("orte").innerHTML = orte.map(o => '<option value="'+esc(o)+'"></option>').join("");
+  $("fOrt").innerHTML = '<option value="">alle</option>' + orte.map(o => '<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");
+  $("sOrte").value = state.orte.join("\n");
+  $("sKrit").value = state.krit;
+  $("sBald").value = state.bald;
+}
+
+/* ---------------- Navigation ---------------- */
+function go(v){
+  view = v;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+  ["dash","best","neu","set"].forEach(k => $("v-"+k).hidden = (k !== v));
+  window.scrollTo({top:0,behavior:"instant"});
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+let toastT;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>{ t.hidden = true; }, 2600);
+}
+
+/* ---------------- Formular ---------------- */
+function mhdSichtbar(){
+  $("wrapMhd").style.display = katMhd($("iKat").value) ? "" : "none";
+  if(!katMhd($("iKat").value)) $("iMhd").value = "";
+}
+$("iKat").onchange = mhdSichtbar;
+
+function formReset(){
+  editId = null;
+  formEan = ""; formCharge = "";
+  $("formTitel").textContent = "Neuer Artikel";
+  $("iName").value = ""; $("iKat").value = "lebensmittel"; $("iOrt").value = "";
+  $("iMenge").value = 1; $("iEinheit").value = "Stück"; $("iMhd").value = "";
+  $("iMin").value = ""; $("iNotiz").value = "";
+  $("bSpeichern").textContent = "Artikel speichern";
+  $("bAbbrechen").hidden = true;
+  $("formMsg").textContent = "";
+  zeigeEan();
+  mhdSichtbar();
+}
+
+function zeigeEan(quelle){
+  const el = $("eanInfo");
+  if(!formEan){ el.textContent = ""; return; }
+  el.innerHTML = (quelle ? '<span class="badge-src">'+esc(quelle)+'</span>' : "") +
+    "EAN " + esc(formEan) + (formCharge ? " \u00b7 Charge " + esc(formCharge) : "");
+}
+
+function edit(id){
+  const it = state.items.find(x => x.id === id);
+  if(!it) return;
+  editId = id;
+  formEan = it.ean || ""; formCharge = it.charge || "";
+  $("formTitel").textContent = "Artikel bearbeiten";
+  $("iName").value = it.name; $("iKat").value = it.kat; $("iOrt").value = it.ort || "";
+  $("iMenge").value = it.menge; $("iEinheit").value = it.einheit || "";
+  $("iMhd").value = it.mhd || ""; $("iMin").value = (it.min===null||it.min===undefined) ? "" : it.min;
+  $("iNotiz").value = it.notiz || "";
+  $("bSpeichern").textContent = "Änderung speichern";
+  $("bAbbrechen").hidden = false;
+  zeigeEan();
+  mhdSichtbar();
+  go("neu");
+}
+
+$("bAbbrechen").onclick = () => { formReset(); go("best"); };
+
+$("bSpeichern").onclick = async () => {
+  const name = $("iName").value.trim();
+  if(!name){ $("formMsg").textContent = "Die Bezeichnung fehlt."; $("iName").focus(); return; }
+  const minRaw = $("iMin").value.trim();
+  const daten = {
+    name,
+    kat: $("iKat").value,
+    ort: $("iOrt").value.trim(),
+    menge: Number($("iMenge").value) || 0,
+    einheit: $("iEinheit").value.trim(),
+    mhd: katMhd($("iKat").value) ? $("iMhd").value : "",
+    min: minRaw === "" ? null : Number(minRaw),
+    notiz: $("iNotiz").value.trim(),
+    ean: formEan || "",
+    charge: formCharge || ""
+  };
+  if(editId){
+    Object.assign(state.items.find(x => x.id === editId), daten);
+    toast("Änderung gespeichert");
+  }else{
+    state.items.push(Object.assign({id: "a" + Date.now() + Math.random().toString(36).slice(2,6), angelegt: isoDatum(new Date())}, daten));
+    toast(name + " aufgenommen");
+  }
+  formReset();
+  await persist();
+  go("best");
+};
+
+/* ---------------- Aktionen in Listen ---------------- */
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("button");
+  if(!t) return;
+
+  if(t.dataset.go){ go(t.dataset.go); return; }
+  if(t.id === "bReset"){
+    $("fSuche").value = ""; $("fKat").value = ""; $("fOrt").value = ""; $("fStatus").value = ""; renderListe(); return;
+  }
+  if(t.dataset.filter){
+    $("fSuche").value = ""; $("fKat").value = ""; $("fOrt").value = "";
+    $("fStatus").value = t.dataset.filter;
+    $("fSort").value = "dring";
+    renderListe(); go("best"); return;
+  }
+  if(t.dataset.id){ // Punkt im Horizont
+    const it = state.items.find(x => x.id === t.dataset.id);
+    if(it){ $("fStatus").value = ""; $("fKat").value = ""; $("fOrt").value = ""; $("fSuche").value = it.name; renderListe(); go("best"); }
+    return;
+  }
+  if(t.dataset.edit){ edit(t.dataset.edit); return; }
+  if(t.dataset.plus || t.dataset.minus){
+    const id = t.dataset.plus || t.dataset.minus;
+    const it = state.items.find(x => x.id === id);
+    if(!it) return;
+    const step = (it.einheit === "g" || it.einheit === "ml") ? 50 : 1;
+    it.menge = Math.max(0, Math.round((Number(it.menge) + (t.dataset.plus ? step : -step)) * 100) / 100);
+    render(); await persist(); return;
+  }
+  if(t.dataset.del){
+    const it = state.items.find(x => x.id === t.dataset.del);
+    if(!it) return;
+    if(confirm('"' + it.name + '" endgültig aus dem Bestand entfernen?')){
+      state.items = state.items.filter(x => x.id !== t.dataset.del);
+      toast("Artikel entfernt");
+      render(); await persist();
+    }
+    return;
+  }
+});
+
+["fSuche","fKat","fOrt","fStatus","fSort"].forEach(id => {
+  $(id).addEventListener("input", renderListe);
+  $(id).addEventListener("change", renderListe);
+});
+
+/* ---------------- Einstellungen ---------------- */
+$("bSchwellen").onclick = async () => {
+  const k = Math.max(1, Number($("sKrit").value) || 7);
+  const b = Math.max(k + 1, Number($("sBald").value) || 30);
+  state.krit = k; state.bald = b;
+  $("sKrit").value = k; $("sBald").value = b;
+  $("setMsg").textContent = "Übernommen: kritisch ab " + k + " Tagen, bald fällig ab " + b + " Tagen.";
+  render(); await persist();
+};
+$("bOrte").onclick = async () => {
+  state.orte = $("sOrte").value.split("\n").map(s => s.trim()).filter(Boolean);
+  fillSelects(); toast("Stauräume gespeichert"); render(); await persist();
+};
+
+/* ---------------- Sicherung ---------------- */
+function download(name, text, typ){
+  const b = new Blob([text], {type: typ + ";charset=utf-8"});
+  const u = URL.createObjectURL(b);
+  const a = document.createElement("a");
+  a.href = u; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+const stamp = () => isoDatum(new Date());
+
+$("bJson").onclick = () => { download("bordvorrat_" + stamp() + ".json", JSON.stringify(state, null, 2), "application/json"); toast("JSON erzeugt"); };
+$("bCsv").onclick = () => {
+  const head = ["Bezeichnung","Kategorie","Stauraum","Menge","Einheit","MHD","Tage bis MHD","Status","Mindestbestand","EAN","Charge","Notiz"];
+  const q = v => '"' + String(v==null?"":v).replace(/"/g,'""') + '"';
+  const rows = state.items.slice().sort(sortDring).map(it => [
+    it.name, katNm(it.kat), it.ort||"", it.menge, it.einheit||"", it.mhd||"",
+    tageBis(it.mhd)===null ? "" : tageBis(it.mhd), status(it),
+    (it.min===null||it.min===undefined) ? "" : it.min, it.ean||"", it.charge||"", it.notiz||""
+  ].map(q).join(";"));
+  download("bordvorrat_" + stamp() + ".csv", "\uFEFF" + head.map(q).join(";") + "\n" + rows.join("\n"), "text/csv");
+  toast("CSV erzeugt");
+};
+$("bImport").onclick = () => $("fileIn").click();
+$("fileIn").onchange = async ev => {
+  const f = ev.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!d || !Array.isArray(d.items)) throw new Error("Kein Bordvorrat-Format");
+    if(!confirm("Die Datei enthält " + d.items.length + " Artikel. Der aktuelle Bestand wird dadurch ersetzt. Fortfahren?")) return;
+    state = {
+      items: d.items,
+      orte: Array.isArray(d.orte) && d.orte.length ? d.orte : ORTE_STD.slice(),
+      krit: Number(d.krit) || 7,
+      bald: Number(d.bald) || 30
+    };
+    fillSelects(); render(); await persist(); toast("Sicherung eingelesen");
+  }catch(e){
+    alert("Die Datei ließ sich nicht lesen: " + e.message + ". Erwartet wird eine JSON-Sicherung aus dieser App.");
+  }
+  ev.target.value = "";
+};
+$("bLeeren").onclick = async () => {
+  if(!state.items.length){ toast("Der Bestand ist schon leer"); return; }
+  if(!confirm("Alle " + state.items.length + " Artikel löschen? Sichere vorher als JSON, das lässt sich nicht rückgängig machen.")) return;
+  if(!confirm("Letzte Rückfrage: wirklich alle Artikel löschen?")) return;
+  state.items = []; render(); await persist(); toast("Bestand geleert");
+};
+
+/* ---------------- Beispieldaten ---------------- */
+$("bDemo").onclick = async () => {
+  if(state.items.length && !confirm("Beispieldaten werden an den bestehenden Bestand angehängt. Fortfahren?")) return;
+  const tag = n => { const d = heute(); d.setDate(d.getDate()+n); return isoDatum(d); };
+  const demo = [
+    ["Ravioli Dose 800 g","lebensmittel","Küchenblock",4,"Dose",tag(-45),2,""],
+    ["H-Milch 1 l","lebensmittel","Küchenblock",2,"Packung",tag(-6),2,"für Kaffee"],
+    ["Sonnencreme LSF 30","kosmetik","Nasszelle",1,"Tube",tag(3),1,""],
+    ["Ibuprofen 400","apotheke","Nasszelle",1,"Packung",tag(5),1,"Bordapotheke"],
+    ["Mineralwasser still","getraenke","Sitzkiste",6,"Flasche",tag(21),6,""],
+    ["Vollkorn Zwieback","lebensmittel","Dachschrank Bug",3,"Packung",tag(26),1,""],
+    ["Duschgel","kosmetik","Nasszelle",2,"Flasche",tag(140),1,""],
+    ["Kaffee gemahlen 500 g","lebensmittel","Küchenblock",2,"Packung",tag(210),1,""],
+    ["Sanitärflüssigkeit Tank","reinigung","Außenstaukasten",1,"Flasche",tag(320),1,"Kassette"],
+    ["Regenjacke","bekleidung","Kleiderschrank",1,"Stück","",null,""],
+    ["Fleecepullover","bekleidung","Kleiderschrank",2,"Stück","",null,""],
+    ["Wasserschlauch Trinkwasser","ausruestung","Heckgarage",1,"Stück","",null,"Lebensmittelqualität"],
+    ["Sicherung 15 A","technik","Fahrerhaus",5,"Stück","",2,"Kfz-Flachsicherung"],
+    ["Keilriemen Ersatz","technik","Heckgarage",1,"Stück","",1,""],
+    ["Gasflasche 11 kg","ausruestung","Außenstaukasten",2,"Stück","",1,"Prüfung beachten"]
+  ].map(a => ({
+    id: "d" + Math.random().toString(36).slice(2,10),
+    name:a[0], kat:a[1], ort:a[2], menge:a[3], einheit:a[4], mhd:a[5], min:a[6], notiz:a[7],
+    angelegt: isoDatum(new Date())
+  }));
+  state.items = state.items.concat(demo);
+  fillSelects(); render(); await persist();
+  toast(demo.length + " Beispielartikel geladen");
+  go("dash");
+};
+
+/* ---------------- GS1-Codes (DataMatrix auf Arzneimitteln) ---------------- */
+// Feste Datenlängen der wichtigsten Application Identifier
+const GS1_FIX = {"00":18,"01":14,"02":14,"11":6,"12":6,"13":6,"15":6,"16":6,"17":6,"20":2};
+function parseGS1(raw){
+  let s = String(raw).replace(/^\]d2/,"").replace(/^\]C1/,"");
+  const out = {};
+  let i = 0, guard = 0;
+  while(i < s.length && guard++ < 40){
+    let ai = s.substr(i, 2);
+    if(!/^\d{2}$/.test(ai)) break;
+    let len = GS1_FIX[ai] !== undefined ? GS1_FIX[ai] : null; // null bedeutet variable Länge
+    i += 2;
+    let val;
+    if(len !== null){
+      val = s.substr(i, len); i += len;
+    }else{
+      const gs = s.indexOf("\u001d", i);
+      val = gs === -1 ? s.substr(i) : s.substring(i, gs);
+      i += val.length;
+    }
+    out[ai] = val;
+    if(s[i] === "\u001d") i++;
+  }
+  return out;
+}
+function gs1Datum(yymmdd){
+  if(!/^\d{6}$/.test(yymmdd)) return "";
+  const jj = Number(yymmdd.slice(0,2));
+  const mm = Number(yymmdd.slice(2,4));
+  let tt = Number(yymmdd.slice(4,6));
+  if(mm < 1 || mm > 12) return "";
+  const jahr = 2000 + jj;
+  if(tt === 0) tt = new Date(jahr, mm, 0).getDate(); // 00 bedeutet Monatsende
+  const d = new Date(jahr, mm - 1, tt);
+  // Ungueltige Tage wie der 29.02. in einem Nichtschaltjahr rollen in JavaScript still weiter
+  if(isNaN(d) || d.getMonth() !== mm - 1 || d.getDate() !== tt) return "";
+  return isoDatum(d);
+}
+function gtinZuEan(gtin){
+  // GTIN-14 mit führender Verpackungsstufe 0 entspricht der EAN-13
+  const g = String(gtin || "").replace(/\D/g,"");
+  return g.length === 14 && g[0] === "0" ? g.slice(1) : g;
+}
+
+/* ---------------- Produktabfrage ---------------- */
+const OFF_FELDER = "product_name,product_name_de,generic_name_de,brands,quantity,categories_tags";
+async function produktSuchen(ean){
+  const quellen = [
+    {url:"https://world.openfoodfacts.org/api/v2/product/"+ean+".json?fields="+OFF_FELDER, nm:"Open Food Facts", kat:"lebensmittel"},
+    {url:"https://world.openbeautyfacts.org/api/v2/product/"+ean+".json?fields="+OFF_FELDER, nm:"Open Beauty Facts", kat:"kosmetik"}
+  ];
+  for(const q of quellen){
+    try{
+      const ctl = new AbortController();
+      const to = setTimeout(()=>ctl.abort(), 8000);
+      const r = await fetch(q.url, {signal:ctl.signal});
+      clearTimeout(to);
+      if(!r.ok) continue;
+      const d = await r.json();
+      if(d && d.status === 1 && d.product){
+        const p = d.product;
+        const name = (p.product_name_de || p.product_name || p.generic_name_de || "").trim();
+        if(!name) continue;
+        const marke = (p.brands || "").split(",")[0].trim();
+        const tags = (p.categories_tags || []).join(" ");
+        let kat = q.kat;
+        if(/beverage|drink|getr|water|juice|beer|wine/i.test(tags)) kat = "getraenke";
+        return {
+          name: [marke && !name.toLowerCase().includes(marke.toLowerCase()) ? marke : "", name, (p.quantity||"").trim()]
+                 .filter(Boolean).join(" ").trim(),
+          kat, quelle: q.nm
+        };
+      }
+    }catch(e){ /* nächste Quelle */ }
+  }
+  return null;
+}
+
+/* ---------------- Scanner ---------------- */
+const Scan = {
+  reader: null, aktiv: false, ziel: "form",
+
+  async oeffnen(ziel){
+    this.ziel = ziel || "form";
+    $("scanner").hidden = false;
+    this.setStatus("Kamera wird gestartet", "Halte den Barcode waagerecht in den Rahmen.");
+    $("scManual").value = "";
+
+    if(!window.isSecureContext){
+      this.setStatus("Kamera nicht verfügbar", "Diese Seite läuft nicht über HTTPS. Der Browser gibt die Kamera nur in einem sicheren Kontext frei. Lege die App auf einem HTTPS-Server ab oder gib die Nummer unten von Hand ein.", true);
+      return;
+    }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      this.setStatus("Kamera nicht verfügbar", "Dieser Browser stellt keinen Kamerazugriff bereit. Gib die Nummer von Hand ein.", true);
+      return;
+    }
+    if(typeof ZXing === "undefined"){
+      this.setStatus("Decoder fehlt", "Die Datei zxing.min.js wurde nicht geladen. Sie muss im gleichen Ordner wie index.html liegen.", true);
+      return;
+    }
+
+    try{
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+        ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
+        ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.DATA_MATRIX,
+        ZXing.BarcodeFormat.QR_CODE
+      ]);
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      this.reader = new ZXing.BrowserMultiFormatReader(hints);
+      this.aktiv = true;
+      await this.reader.decodeFromConstraints(
+        {video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}},
+        $("scVideo"),
+        (res, err) => {
+          if(res && this.aktiv){
+            this.aktiv = false;
+            if(navigator.vibrate) navigator.vibrate(60);
+            this.treffer(res.getText(), String(res.getBarcodeFormat ? res.getBarcodeFormat() : ""));
+          }
+        }
+      );
+      this.setStatus("Kamera läuft", "Halte den Barcode waagerecht in den Rahmen. Bei Arzneimitteln den kleinen quadratischen Code scannen, dort steht das Verfallsdatum mit drin.");
+    }catch(e){
+      const t = String(e && e.name || e);
+      const txt = /NotAllowed|Permission/i.test(t)
+        ? "Der Kamerazugriff wurde abgelehnt. Freigabe in den Website-Einstellungen von Safari erteilen und die Seite neu laden."
+        : /NotFound|Overconstrained/i.test(t)
+        ? "Keine passende Kamera gefunden."
+        : "Kamera konnte nicht gestartet werden (" + t + ").";
+      this.setStatus("Fehler", txt, true);
+    }
+  },
+
+  setStatus(st, msg, warn){
+    $("scStatus").textContent = st;
+    const m = $("scMsg");
+    m.textContent = msg;
+    m.className = warn ? "msg warn" : "msg";
+  },
+
+  schliessen(){
+    this.aktiv = false;
+    try{ if(this.reader) this.reader.reset(); }catch(e){}
+    const v = $("scVideo");
+    if(v && v.srcObject){ v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+    this.reader = null;
+    $("scanner").hidden = true;
+  },
+
+  async treffer(text, format){
+    let ean = String(text).replace(/\D/g,"");
+    let mhd = "", charge = "";
+
+    // GS1-Struktur erkennen: Gruppentrenner enthalten oder beginnt mit AI 01 plus GTIN-14
+    const roh = String(text);
+    const istGs1 = roh.indexOf("\u001d") > -1 || /^(\]d2|\]C1)?01\d{14}/.test(roh);
+    if(istGs1){
+      const ai = parseGS1(text);
+      if(ai["01"]) ean = gtinZuEan(ai["01"]);
+      if(ai["17"]) mhd = gs1Datum(ai["17"]);
+      if(ai["10"]) charge = ai["10"];
+    }
+    if(!ean || ean.length < 8){
+      this.setStatus("Code nicht verwertbar", "Der Code enthält keine erkennbare Artikelnummer. Bitte von Hand eingeben.", true);
+      this.aktiv = true;
+      return;
+    }
+    await this.verarbeiten(ean, mhd, charge);
+  },
+
+  async verarbeiten(ean, mhd, charge){
+    // Schon im Bestand?
+    const vorhanden = state.items.find(x => x.ean === ean);
+    if(vorhanden && this.ziel === "best"){
+      this.schliessen();
+      if(confirm('"' + vorhanden.name + '" ist bereits im Bestand (' + fmtMenge(vorhanden) + ').\n\nOK erhöht die Menge um 1.\nAbbrechen öffnet den Artikel zum Bearbeiten.')){
+        vorhanden.menge = Number(vorhanden.menge) + 1;
+        if(mhd) vorhanden.mhd = mhd;
+        if(charge) vorhanden.charge = charge;
+        render(); await persist();
+        toast(vorhanden.name + ": " + fmtMenge(vorhanden));
+        go("best");
+      }else{
+        edit(vorhanden.id);
+      }
+      return;
+    }
+
+    this.setStatus("Nummer erkannt: " + ean, mhd ? "Verfallsdatum aus dem Code übernommen. Produktdaten werden gesucht." : "Produktdaten werden gesucht.");
+    const treffer = await produktSuchen(ean);
+
+    this.schliessen();
+    formReset();
+    formEan = ean;
+    formCharge = charge || "";
+    if(vorhanden){
+      $("iName").value = vorhanden.name;
+      $("iKat").value = vorhanden.kat;
+      $("iOrt").value = vorhanden.ort || "";
+      $("iEinheit").value = vorhanden.einheit || "Stück";
+      zeigeEan("aus Bestand");
+    }else if(treffer){
+      $("iName").value = treffer.name;
+      $("iKat").value = treffer.kat;
+      zeigeEan(treffer.quelle);
+    }else{
+      zeigeEan("nicht gefunden");
+      $("formMsg").textContent = "Zu dieser Nummer gab es keinen Treffer. Bezeichnung bitte selbst eintragen.";
+    }
+    mhdSichtbar();
+    if(mhd && katMhd($("iKat").value)){
+      $("iMhd").value = mhd;
+      toast("MHD aus Code: " + fmtD(mhd));
+    }
+    go("neu");
+    // Der Scan liefert kein MHD bei normalen EAN-Codes, deshalb dorthin springen
+    const fokus = (!mhd && katMhd($("iKat").value)) ? "iMhd" : ($("iName").value ? "iMenge" : "iName");
+    setTimeout(() => { const el = $(fokus); if(el){ el.focus(); if(el.select) el.select(); } }, 260);
+  }
+};
+
+$("bScanBest").onclick = () => Scan.oeffnen("best");
+$("bScanForm").onclick = () => Scan.oeffnen("form");
+$("bScanZu").onclick = () => Scan.schliessen();
+$("bScManual").onclick = async () => {
+  const v = $("scManual").value.replace(/\D/g,"");
+  if(v.length < 8){ Scan.setStatus("Zu kurz", "Eine EAN hat 8 oder 13 Ziffern.", true); return; }
+  Scan.aktiv = false;
+  await Scan.verarbeiten(v, "", "");
+};
+$("scManual").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); $("bScManual").click(); } });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && !$("scanner").hidden) Scan.schliessen(); });
+
+/* ---------------- Start ---------------- */
+async function persist(){
+  const ok = await Store.save(state);
+  if(!ok) toast("Speichern fehlgeschlagen");
+  renderNav();
+}
+
+function uhr(){
+  $("clock").innerHTML = new Date().toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+}
+
+function scanKontext(){
+  const el = $("scanHint");
+  if(!window.isSecureContext){
+    el.innerHTML = '<span style="color:var(--rot);font-weight:600">Kamera gesperrt:</span> Diese Seite l\u00e4uft nicht \u00fcber HTTPS. Scan nur mit Handeingabe m\u00f6glich.';
+  }else{
+    el.textContent = "EAN f\u00fcr Lebensmittel und Kosmetik, DataMatrix f\u00fcr Arzneimittel inklusive Verfallsdatum.";
+  }
+}
+
+if("serviceWorker" in navigator && window.isSecureContext){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+(async function init(){
+  uhr();
+  scanKontext();
+  const d = await Store.load();
+  if(d && Array.isArray(d.items)){
+    state.items = d.items;
+    state.orte = Array.isArray(d.orte) && d.orte.length ? d.orte : ORTE_STD.slice();
+    state.krit = Number(d.krit) || 7;
+    state.bald = Number(d.bald) || 30;
+  }
+  fillSelects();
+  formReset();
+  render();
+  go("dash");
+})();
+</script>
