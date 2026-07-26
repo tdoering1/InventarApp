@@ -295,6 +295,15 @@ footer.note{padding:16px 4px;font-size:12.5px;color:var(--ink-soft);text-align:c
   content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;background:var(--gelb);opacity:.9;
 }
 .sc-foot{padding:12px 14px 16px;color:#cfe0dd;font-size:14px;min-height:76px}
+.sc-modi{display:flex;gap:6px;margin-bottom:10px}
+.sc-modi .btn{flex:1 1 0;background:transparent;border-color:rgba(255,255,255,.3);color:#9dc0bc}
+.sc-modi .btn[aria-pressed="true"]{background:#eef4f2;border-color:#eef4f2;color:var(--emaille)}
+.sc-hint{
+  position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(50% - min(19vw,80px) - 26px);
+  font:600 10px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(238,244,242,.75);white-space:nowrap;
+}
 .sc-foot .st{font:600 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8fb8b4;margin-bottom:5px}
 .sc-foot .msg{color:#eef4f2}
 .sc-foot .warn{color:#ffb9b0}
@@ -494,8 +503,13 @@ footer.note{padding:16px 4px;font-size:12.5px;color:var(--ink-soft);text-align:c
   <div class="sc-stage">
     <video id="scVideo" playsinline muted autoplay></video>
     <div class="sc-frame"></div>
+    <div class="sc-hint">Zielhilfe, ausgewertet wird das ganze Bild</div>
   </div>
   <div class="sc-foot">
+    <div class="sc-modi">
+      <button class="btn sm" data-modus="waren" aria-pressed="true">Strichcode</button>
+      <button class="btn sm" data-modus="arznei" aria-pressed="false">Arzneimittel</button>
+    </div>
     <div class="st" id="scStatus">Kamera wird gestartet</div>
     <div class="msg" id="scMsg">Halte den Barcode waagerecht in den Rahmen.</div>
     <div class="sc-manual">
@@ -1087,7 +1101,7 @@ async function produktSuchen(ean){
   for(const q of quellen){
     try{
       const ctl = new AbortController();
-      const to = setTimeout(()=>ctl.abort(), 8000);
+      const to = setTimeout(()=>ctl.abort(), 4500);
       const r = await fetch(q.url, {signal:ctl.signal});
       clearTimeout(to);
       if(!r.ok) continue;
@@ -1113,56 +1127,111 @@ async function produktSuchen(ean){
 
 /* ---------------- Scanner ---------------- */
 const Scan = {
-  reader: null, aktiv: false, ziel: "form",
+  reader: null, aktiv: false, ziel: "form", modus: "waren",
+  lauf: 0, startWaechter: null,
 
-  async oeffnen(ziel){
+  // Formatgruppen getrennt halten: 1D und 2D gleichzeitig zu suchen kostet auf dem
+  // iPhone spürbar Bildrate und senkt die Trefferquote bei Strichcodes.
+  formate(){
+    const B = ZXing.BarcodeFormat;
+    return this.modus === "arznei"
+      ? [B.DATA_MATRIX, B.QR_CODE, B.CODE_128]
+      : [B.EAN_13, B.EAN_8, B.UPC_A, B.UPC_E, B.CODE_128];
+  },
+
+  setModus(m){
+    if(this.modus === m) return;
+    this.modus = m;
+    document.querySelectorAll("[data-modus]").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.modus === m)));
+    if(!$("scanner").hidden){
+      const z = this.ziel;
+      this.stoppen();
+      this.starten(z);
+    }
+  },
+
+  oeffnen(ziel){
     this.ziel = ziel || "form";
     $("scanner").hidden = false;
-    this.setStatus("Kamera wird gestartet", "Halte den Barcode waagerecht in den Rahmen.");
     $("scManual").value = "";
+    this.starten(this.ziel);
+  },
+
+  async starten(ziel){
+    this.ziel = ziel || this.ziel;
+    const lauf = ++this.lauf;
+    this.setStatus("Kamera wird gestartet", this.modus === "arznei"
+      ? "Den kleinen quadratischen Code auf der Arzneimittelpackung anvisieren."
+      : "Strichcode waagerecht ins Bild halten, Abstand etwa 10 bis 20 Zentimeter.");
 
     if(!window.isSecureContext){
-      this.setStatus("Kamera nicht verfügbar", "Diese Seite läuft nicht über HTTPS. Der Browser gibt die Kamera nur in einem sicheren Kontext frei. Lege die App auf einem HTTPS-Server ab oder gib die Nummer unten von Hand ein.", true);
+      this.setStatus("Kamera gesperrt", "Diese Seite laeuft nicht über HTTPS. Der Browser gibt die Kamera nur in einem sicheren Kontext frei. Nummer bitte unten von Hand eingeben.", true);
       return;
     }
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      this.setStatus("Kamera nicht verfügbar", "Dieser Browser stellt keinen Kamerazugriff bereit. Gib die Nummer von Hand ein.", true);
+      this.setStatus("Kamera nicht verfügbar", "Dieser Browser stellt keinen Kamerazugriff bereit. Nummer bitte von Hand eingeben.", true);
       return;
     }
     if(typeof ZXing === "undefined"){
-      this.setStatus("Decoder fehlt", "Die Datei zxing.min.js wurde nicht geladen. Sie muss im gleichen Ordner wie index.html liegen.", true);
+      this.setStatus("Decoder fehlt", "Die Datei zxing.min.js wurde nicht geladen. Sie muss im selben Ordner wie index.html liegen.", true);
       return;
     }
 
+    const v = $("scVideo");
+    // iOS Safari verweigert den automatischen Start, wenn diese Eigenschaften nur
+    // als HTML-Attribut gesetzt sind. Deshalb hier zusätzlich per Skript.
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.setAttribute("playsinline",""); v.setAttribute("muted","");
+
+    // Wenn das Video nicht anläuft, hängt das Promise unten ohne Rückmeldung
+    clearTimeout(this.startWaechter);
+    this.startWaechter = setTimeout(() => {
+      if(this.lauf === lauf && !$("scanner").hidden && (!v.srcObject || v.paused)){
+        this.setStatus("Bild startet nicht", "Tippe einmal auf das Kamerabild. Falls nichts passiert, App schließen und neu vom Homescreen starten.", true);
+      }
+    }, 7000);
+
     try{
       const hints = new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-        ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
-        ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
-        ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.DATA_MATRIX,
-        ZXing.BarcodeFormat.QR_CODE
-      ]);
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, this.formate());
       hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-      this.reader = new ZXing.BrowserMultiFormatReader(hints);
+      // Zweiter Parameter ist die Pause zwischen den Leseversuchen, Vorgabe waeren 500 ms
+      this.reader = new ZXing.BrowserMultiFormatReader(hints, 120);
       this.aktiv = true;
+
+      v.addEventListener("playing", () => {
+        if(this.lauf !== lauf) return;
+        clearTimeout(this.startWaechter);
+        this.setStatus("Kamera läuft", this.modus === "arznei"
+          ? "Verfallsdatum und Charge werden aus dem Code übernommen."
+          : "Der Strichcode liefert nur das Produkt. Das MHD tippst du gleich selbst ein.");
+      }, {once:true});
+
       await this.reader.decodeFromConstraints(
-        {video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}},
-        $("scVideo"),
-        (res, err) => {
-          if(res && this.aktiv){
+        {video:{
+          facingMode:{ideal:"environment"},
+          width:{ideal:1920}, height:{ideal:1080}
+        }},
+        v,
+        (res) => {
+          if(res && this.aktiv && this.lauf === lauf){
             this.aktiv = false;
-            if(navigator.vibrate) navigator.vibrate(60);
-            this.treffer(res.getText(), String(res.getBarcodeFormat ? res.getBarcodeFormat() : ""));
+            const fmt = res.getBarcodeFormat ? res.getBarcodeFormat() : null;
+            this.treffer(res.getText(), fmt, lauf);
           }
         }
       );
-      this.setStatus("Kamera läuft", "Halte den Barcode waagerecht in den Rahmen. Bei Arzneimitteln den kleinen quadratischen Code scannen, dort steht das Verfallsdatum mit drin.");
     }catch(e){
-      const t = String(e && e.name || e);
-      const txt = /NotAllowed|Permission/i.test(t)
-        ? "Der Kamerazugriff wurde abgelehnt. Freigabe in den Website-Einstellungen von Safari erteilen und die Seite neu laden."
+      clearTimeout(this.startWaechter);
+      if(this.lauf !== lauf) return;
+      const t = String((e && e.name) || e);
+      const txt = /NotAllowed|Permission|SecurityError/i.test(t)
+        ? "Der Kamerazugriff wurde abgelehnt. In iOS unter Einstellungen, Apps, Safari, Kamera auf Fragen oder Erlauben stellen, dann die App neu starten."
         : /NotFound|Overconstrained/i.test(t)
         ? "Keine passende Kamera gefunden."
+        : /NotReadable|Track/i.test(t)
+        ? "Die Kamera wird von einer anderen App belegt. Andere Apps schließen und erneut versuchen."
         : "Kamera konnte nicht gestartet werden (" + t + ").";
       this.setStatus("Fehler", txt, true);
     }
@@ -1175,38 +1244,55 @@ const Scan = {
     m.className = warn ? "msg warn" : "msg";
   },
 
-  schliessen(){
+  // Kamera und Decoder anhalten, Overlay bleibt stehen
+  stoppen(){
     this.aktiv = false;
+    this.lauf++;
+    clearTimeout(this.startWaechter);
     try{ if(this.reader) this.reader.reset(); }catch(e){}
     const v = $("scVideo");
-    if(v && v.srcObject){ v.srcObject.getTracks().forEach(t => t.stop()); v.srcObject = null; }
+    if(v && v.srcObject){
+      try{ v.srcObject.getTracks().forEach(t => t.stop()); }catch(e){}
+      v.srcObject = null;
+    }
     this.reader = null;
+  },
+
+  schliessen(){
+    this.stoppen();
     $("scanner").hidden = true;
   },
 
-  async treffer(text, format){
-    let ean = String(text).replace(/\D/g,"");
+  async treffer(text, format, lauf){
+    const roh = String(text);
+    let ean = roh.replace(/\D/g,"");
     let mhd = "", charge = "";
 
-    // GS1-Struktur erkennen: Gruppentrenner enthalten oder beginnt mit AI 01 plus GTIN-14
-    const roh = String(text);
-    const istGs1 = roh.indexOf("\u001d") > -1 || /^(\]d2|\]C1)?01\d{14}/.test(roh);
+    // GS1 entweder am Format erkennen oder an der Struktur des Inhalts
+    const istDataMatrix = format !== null && format !== undefined &&
+                          String(ZXing.BarcodeFormat[format]) === "DATA_MATRIX";
+    const istGs1 = roh.indexOf("\u001d") > -1 ||
+                   /^(\]d2|\]C1)?01\d{14}/.test(roh) ||
+                   (istDataMatrix && /^\d{2}/.test(roh));
     if(istGs1){
-      const ai = parseGS1(text);
+      const ai = parseGS1(roh);
       if(ai["01"]) ean = gtinZuEan(ai["01"]);
       if(ai["17"]) mhd = gs1Datum(ai["17"]);
       if(ai["10"]) charge = ai["10"];
     }
     if(!ean || ean.length < 8){
-      this.setStatus("Code nicht verwertbar", "Der Code enthält keine erkennbare Artikelnummer. Bitte von Hand eingeben.", true);
-      this.aktiv = true;
+      this.setStatus("Code nicht verwertbar", "Der Code enthält keine erkennbare Artikelnummer. Bitte unten von Hand eingeben.", true);
+      this.aktiv = true;   // weiterlesen
       return;
     }
-    await this.verarbeiten(ean, mhd, charge);
+    if(navigator.vibrate) navigator.vibrate(60);   // auf iOS wirkungslos, stört aber nicht
+    await this.verarbeiten(ean, mhd, charge, lauf);
   },
 
-  async verarbeiten(ean, mhd, charge){
-    // Schon im Bestand?
+  async verarbeiten(ean, mhd, charge, lauf){
+    const meinLauf = (lauf === undefined) ? this.lauf : lauf;
+    const abgebrochen = () => this.lauf !== meinLauf;
+
     const vorhanden = state.items.find(x => x.ean === ean);
     if(vorhanden && this.ziel === "best"){
       this.schliessen();
@@ -1223,8 +1309,12 @@ const Scan = {
       return;
     }
 
-    this.setStatus("Nummer erkannt: " + ean, mhd ? "Verfallsdatum aus dem Code übernommen. Produktdaten werden gesucht." : "Produktdaten werden gesucht.");
-    const treffer = await produktSuchen(ean);
+    this.setStatus("Nummer erkannt: " + ean,
+      mhd ? "Verfallsdatum aus dem Code übernommen. Produktdaten werden gesucht." : "Produktdaten werden gesucht.");
+    const treffer = vorhanden ? null : await produktSuchen(ean);
+
+    // Hat der Nutzer während der Abfrage geschlossen oder den Modus gewechselt?
+    if(abgebrochen()) return;
 
     this.schliessen();
     formReset();
@@ -1250,11 +1340,15 @@ const Scan = {
       toast("MHD aus Code: " + fmtD(mhd));
     }
     go("neu");
-    // Der Scan liefert kein MHD bei normalen EAN-Codes, deshalb dorthin springen
+    // Ein Strichcode liefert kein MHD, deshalb direkt in dieses Feld springen
     const fokus = (!mhd && katMhd($("iKat").value)) ? "iMhd" : ($("iName").value ? "iMenge" : "iName");
     setTimeout(() => { const el = $(fokus); if(el){ el.focus(); if(el.select) el.select(); } }, 260);
   }
 };
+
+// Rettungsanker: iOS startet das Video gelegentlich erst nach einer Berührung
+$("scVideo").addEventListener("click", () => { const v = $("scVideo"); if(v.paused) v.play().catch(()=>{}); });
+document.querySelectorAll("[data-modus]").forEach(b => b.onclick = () => Scan.setModus(b.dataset.modus));
 
 $("bScanBest").onclick = () => Scan.oeffnen("best");
 $("bScanForm").onclick = () => Scan.oeffnen("form");
